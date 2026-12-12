@@ -6,6 +6,11 @@ FILENAME = "student_grades.txt"
 ESC = "\x1b"
 
 
+def is_escape(text):
+    """Return True if the text is the Escape key or the word ESC."""
+    return ESC in text or text.strip().upper() == "ESC"
+
+
 def calculate_average(test1, test2, test3):
     """Return the average of three test scores."""
     return (test1 + test2 + test3) / 3
@@ -76,10 +81,10 @@ def save_students(students):
 
 def get_score(prompt):
     """Prompt until the user enters a valid score from 0 to 100.
-    Returns the score, or None if the user pressed ESC."""
+    Returns the score, or None if the user chose to escape."""
     while True:
         entry = input(prompt).strip()
-        if ESC in entry:
+        if is_escape(entry):
             return None
         try:
             score = float(entry)
@@ -91,19 +96,19 @@ def get_score(prompt):
 
 
 def add_student(students):
-    """Add one or more students. Returns False if the user pressed ESC."""
+    """Add one or more students. Returns False if the user chose to escape."""
     while True:
-        print("\n--- Add New Student (press ESC then Enter to save and exit) ---")
+        print("\n--- Add New Student (type ESC or press Escape, then Enter, to save and exit) ---")
 
         name = input("Enter student name: ").strip()
-        if ESC in name:
+        if is_escape(name):
             return False
         if name == "" or "|" in name:
             print("Error: Name cannot be empty or contain the '|' character.")
             continue
 
         student_id = input("Enter student ID: ").strip()
-        if ESC in student_id:
+        if is_escape(student_id):
             return False
         if student_id == "" or "|" in student_id:
             print("Error: ID cannot be empty or contain the '|' character.")
@@ -135,7 +140,7 @@ def add_student(students):
         print(f"Student added: {name} - Average: {average:.2f}, Grade: {grade}")
 
         again = input("Add another student? (y/n): ").strip().lower()
-        if ESC in again:
+        if is_escape(again):
             return False
         if again != "y":
             return True
@@ -183,15 +188,20 @@ def show_statistics(students):
 
 
 def search_students(students):
-    """Search for students by name (case-insensitive, partial match)."""
+    """Search for students by name (case-insensitive, partial match).
+    Returns False if the user chose to escape, otherwise True."""
     if len(students) == 0:
         print("\nNo student records to search.")
-        return
+        return True
 
-    search_name = input("\nEnter name to search for: ").strip().lower()
+    search_name = input("\nEnter name to search for (or ESC to save and exit): ").strip()
+    if is_escape(search_name):
+        return False
+
+    search_name = search_name.lower()
     if search_name == "":
         print("Error: Please enter a name to search.")
-        return
+        return True
 
     matches = []
     for s in students:
@@ -203,6 +213,7 @@ def search_students(students):
     else:
         print(f"\nFound {len(matches)} matching student(s):")
         print_table(matches)
+    return True
 
 
 def display_menu():
@@ -213,7 +224,7 @@ def display_menu():
     print("3. Search students by name")
     print("4. View class statistics")
     print("5. Save and exit")
-    print("(Press ESC then Enter at any time to save and exit)")
+    print("(Type ESC or press Escape, then Enter, at any prompt to save and exit)")
 
 
 def main():
@@ -223,7 +234,7 @@ def main():
         display_menu()
         choice = input("Enter your choice: ").strip()
 
-        if ESC in choice or choice == "5":
+        if is_escape(choice) or choice == "5":
             save_students(students)
             print("Goodbye!")
             break
@@ -236,7 +247,11 @@ def main():
         elif choice == "2":
             display_students(students)
         elif choice == "3":
-            search_students(students)
+            keep_going = search_students(students)
+            if not keep_going:
+                save_students(students)
+                print("Goodbye!")
+                break
         elif choice == "4":
             show_statistics(students)
         else:
